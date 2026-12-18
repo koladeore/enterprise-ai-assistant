@@ -1,0 +1,34 @@
+from fastapi import FastAPI
+
+from enterprise_ai_assistant.api.routes.health import (
+    router as health_router,
+)
+from enterprise_ai_assistant.api.routes.chat import (
+    router as chat_router,
+)
+from enterprise_ai_assistant.core.config import settings
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version="0.1.0"
+)
+
+app.include_router(
+    health_router,
+    prefix="/api/v1",
+    tags=["Health"]
+)
+
+app.include_router(
+    chat_router,
+    prefix="/api/v1",
+    tags=["Chat"]
+)
+
+
+@app.get("/")
+async def root() -> dict[str, str]:
+    return {
+        "message": f"Welcome to {settings.app_name}"
+    }

@@ -1,0 +1,34 @@
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+class Settings:
+    def __init__(self) -> None:
+        self.app_name: str = os.getenv(
+            "APP_NAME", "Enterprise AI Assistant"
+        )
+
+        self.app_env: str = os.getenv(
+            "APP_ENV", "development"
+        )
+
+        self.app_port: int = int(
+            os.getenv("APP_PORT", "8000")
+        )
+
+        self.google_api_key: str | None = os.getenv(
+            "GOOGLE_API_KEY"
+        )
+
+        self.groq_api_key: str | None = os.getenv(
+            "GROQ_API_KEY"
+        )
+        self.gemini_model: str = os.getenv(
+            "GEMINI_MODEL", "gemini-3.5-flash-lite"
+        )
+        self.groq_model: str = os.getenv(
+            "GROQ_MODEL", "qwen/qwen3.8-27b"
+        )
+settings = Settings()
