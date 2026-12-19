@@ -8,6 +8,7 @@ A multi-provider AI assistant built with Python, FastAPI and LangChain, designed
 - Gemini and Groq integration
 - Dynamic AI provider selection using the Factory design pattern
 - Pydantic request and response validation
+- Structured invoice extraction from plain text
 - Dependency injection
 - Centralized environment configuration
 - Custom exception handling
@@ -60,6 +61,7 @@ ReDoc: http://localhost:8000/redoc
 | GET | / | Welcome message |
 | GET | /api/v1/health | Application health check |
 | POST | /api/v1/chat | Generate an AI response |
+| POST | /api/v1/invoices/extract | Extract invoice details and flag NGN invoices for approval |
 
 ### Example Chat Request
 
@@ -72,14 +74,47 @@ ReDoc: http://localhost:8000/redoc
 
 Supported providers: `gemini` and `groq`.
 
+### Invoice Extraction
+
+Send 10 to 20,000 characters of invoice text to `POST /api/v1/invoices/extract`. The optional `provider` field accepts `gemini` (default) or `groq`.
+
+**Example request**
+
+```json
+{
+  "text": "Invoice INV-042 from Lagos Software Ltd. Issued 2026-12-01. Due 2026-12-31. Annual software subscription. Total NGN 125,000.",
+  "provider": "gemini"
+}
+```
+
+**Example response**
+
+```json
+{
+  "data": {
+    "invoice_number": "INV-042",
+    "vendor": "Lagos Software Ltd",
+    "amount": 125000.0,
+    "currency": "NGN",
+    "category": "software",
+    "invoice_date": "2026-12-01",
+    "due_date": "2026-12-31"
+  },
+  "requires_approval": true,
+  "provider": "gemini"
+}
+```
+
+For NGN invoices, `requires_approval` is `true` for amounts of ₦100,000 or more and `false` for smaller amounts. It is `null` when the amount is missing or the currency is unknown or different from NGN.
+
 ## Development Roadmap
 
 - [x] Backend foundation
 - [x] Gemini integration
 - [x] Groq integration
 - [x] Dynamic provider selection
-- [ ] Prompt templates and LCEL
-- [ ] Structured outputs
+- [x] Prompt templates and LCEL
+- [x] Structured outputs
 - [ ] Token usage tracking
 - [ ] PostgreSQL and authentication
 - [ ] Conversation history and memory

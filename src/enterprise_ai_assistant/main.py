@@ -6,6 +6,9 @@ from enterprise_ai_assistant.api.routes.health import (
 from enterprise_ai_assistant.api.routes.chat import (
     router as chat_router,
 )
+from enterprise_ai_assistant.api.routes.invoice import (
+    router as invoice_router,
+)
 from enterprise_ai_assistant.core.config import settings
 
 
@@ -25,7 +28,11 @@ app.include_router(
     prefix="/api/v1",
     tags=["Chat"]
 )
-
+app.include_router(
+    invoice_router,
+    prefix="/api/v1",
+    tags=["Invoices"]
+)
 
 @app.get("/")
 async def root() -> dict[str, str]:
