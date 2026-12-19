@@ -1,16 +1,17 @@
 import logging
 
-from langchain_core.messages import (
-    SystemMessage,
-    HumanMessage,
-)
+from langchain_core.output_parsers import StrOutputParser
 
-from enterprise_ai_assistant.providers.factory import (
-    get_chat_model,
-)
+from enterprise_ai_assistant.core.config import settings
 from enterprise_ai_assistant.core.exceptions import (
     AIProviderError,
     UnsupportedProviderError,
+)
+from enterprise_ai_assistant.providers.factory import (
+    get_chat_model,
+)
+from enterprise_ai_assistant.prompts.chat_prompt import (
+    chat_prompt,
 )
 
 
@@ -28,20 +29,14 @@ class ChatService:
         try:
             model = get_chat_model(provider)
 
-            messages = [
-                SystemMessage(
-                    content=(
-                        "You are an enterprise AI assistant. "
-                        "Provide clear, accurate and helpful answers. "
-                        "If you are unsure, acknowledge it."
-                    )
-                ),
-                HumanMessage(content=message)
-            ]
+            chain = chat_prompt | model | StrOutputParser()
 
-            response = await model.ainvoke(messages)
+            response = await chain.ainvoke({
+                "app_name": settings.app_name,
+                "message": message
+            })
 
-            return response.text
+            return response
 
         except (AIProviderError, UnsupportedProviderError):
             raise

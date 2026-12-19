@@ -15,7 +15,7 @@ def get_groq_model() -> ChatGroq:
         model=settings.groq_model,
         api_key=settings.groq_api_key,
         temperature=0.3,
-        max_tokens=2048,
+        max_tokens=512,
         timeout=60,
         max_retries=2
     )
