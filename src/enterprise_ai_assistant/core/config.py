@@ -3,6 +3,14 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+def get_optional_float(name: str) -> float | None:
+
+    value = os.getenv(name)
+
+    if value is None or not value.strip():
+        return None
+
+    return float(value)
 
 class Settings:
     def __init__(self) -> None:
@@ -30,5 +38,20 @@ class Settings:
         )
         self.groq_model: str = os.getenv(
             "GROQ_MODEL", "qwen/qwen3.8-27b"
+        )
+        self.gemini_input_price = get_optional_float(
+            "GEMINI_INPUT_PRICE_PER_MILLION"
+        )
+
+        self.gemini_output_price = get_optional_float(
+            "GEMINI_OUTPUT_PRICE_PER_MILLION"
+        )
+
+        self.groq_input_price = get_optional_float(
+            "GROQ_INPUT_PRICE_PER_MILLION"
+        )
+
+        self.groq_output_price = get_optional_float(
+            "GROQ_OUTPUT_PRICE_PER_MILLION"
         )
 settings = Settings()

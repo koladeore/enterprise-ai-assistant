@@ -2,6 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, ConfigDict
 
+from enterprise_ai_assistant.schemas.usage import UsageMetadata
 
 class ChatRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -18,3 +19,4 @@ class ChatResponse(BaseModel):
     message: str
     response: str
     provider: str
+    metadata: UsageMetadata

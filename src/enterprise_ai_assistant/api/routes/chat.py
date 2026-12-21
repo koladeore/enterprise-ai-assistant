@@ -28,7 +28,7 @@ async def chat(
 ) -> ChatResponse:
 
     try:
-        response = await chat_service.generate_response(
+        return await chat_service.generate_response(
             message=request.message,
             provider=request.provider
         )
@@ -44,9 +44,3 @@ async def chat(
             status_code=502,
             detail=str(error)
         ) from error
-
-    return ChatResponse(
-        message=request.message,
-        response=response,
-        provider=request.provider
-    )

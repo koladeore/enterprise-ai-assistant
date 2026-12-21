@@ -10,7 +10,12 @@ from enterprise_ai_assistant.api.routes.invoice import (
     router as invoice_router,
 )
 from enterprise_ai_assistant.core.config import settings
+import logging
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s - %(message)s"
+)
 
 app = FastAPI(
     title=settings.app_name,
