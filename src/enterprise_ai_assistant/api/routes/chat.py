@@ -16,7 +16,7 @@ from enterprise_ai_assistant.core.exceptions import (
 from enterprise_ai_assistant.schemas.chat import (
     ConversationHistoryResponse,
 )
-
+from fastapi.responses import StreamingResponse
 router = APIRouter()
 
 
@@ -71,3 +71,25 @@ async def get_conversation_history(
         )
 
     return history    
+
+@router.post("/chat/stream")
+async def stream_chat(
+    request: ChatRequest,
+    chat_service: Annotated[
+        ChatService,
+        Depends(ChatService)
+    ]
+) -> StreamingResponse:
+
+    return StreamingResponse(
+        chat_service.stream_response(
+            message=request.message,
+            provider=request.provider,
+            session_id=request.session_id
+        ),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no"
+        }
+    )

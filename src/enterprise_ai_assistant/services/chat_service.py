@@ -41,6 +41,11 @@ from enterprise_ai_assistant.schemas.chat import (
     ConversationMessage,
     ConversationHistoryResponse,
 )
+from collections.abc import AsyncIterator
+
+from langchain_core.messages import AIMessageChunk
+
+from enterprise_ai_assistant.utils.sse import format_sse
 
 logger = logging.getLogger(__name__)
 
@@ -142,3 +147,94 @@ class ChatService:
             session_id=session_id,
             messages=messages
         )    
+
+    async def stream_response(
+        self,
+        message: str,
+        provider: str,
+        session_id: str
+    ) -> AsyncIterator[str]:
+
+        try:
+            model = get_chat_model(provider)
+
+            chain = chat_prompt | model
+
+            chain_with_history = RunnableWithMessageHistory(
+                chain,
+                get_session_history,
+                input_messages_key="message",
+                history_messages_key="history"
+            )
+
+            start_time = perf_counter()
+
+            full_response: AIMessageChunk | None = None
+
+            yield format_sse(
+                event="start",
+                data={
+                    "session_id": session_id,
+                    "provider": provider
+                }
+            )
+
+            async for chunk in chain_with_history.astream(
+                {
+                    "app_name": settings.app_name,
+                    "message": message
+                },
+                config={
+                    "configurable": {
+                        "session_id": session_id
+                    }
+                }
+            ):
+
+                # Combine chunks to retain the complete response and metadata.
+                if full_response is None:
+                    full_response = chunk
+                else:
+                    full_response = full_response + chunk
+
+                if chunk.text:
+                    yield format_sse(
+                        event="chunk",
+                        data={"text": chunk.text}
+                    )
+
+            latency_ms = (
+                perf_counter() - start_time
+            ) * 1000
+
+            if full_response is None:
+                raise AIProviderError(
+                    "No response received from AI provider"
+                )
+
+            metadata = UsageService.extract_metadata(
+                response=full_response,
+                provider=provider,
+                latency_ms=latency_ms
+            )
+
+            yield format_sse(
+                event="done",
+                data={
+                    "session_id": session_id,
+                    "metadata": metadata.model_dump(mode="json")
+                }
+            )
+
+        except Exception:
+            logger.exception(
+                "AI streaming failed for provider: %s",
+                provider
+            )
+
+            yield format_sse(
+                event="error",
+                data={
+                    "message": "Failed to stream AI response"
+                }
+            )
