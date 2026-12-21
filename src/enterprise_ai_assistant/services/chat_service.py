@@ -2,24 +2,45 @@ import logging
 
 from time import perf_counter
 
+from langchain_core.runnables.history import (
+    RunnableWithMessageHistory,
+)
+
 from enterprise_ai_assistant.core.config import settings
+
 from enterprise_ai_assistant.core.exceptions import (
     AIProviderError,
     UnsupportedProviderError,
 )
+
 from enterprise_ai_assistant.providers.factory import (
     get_chat_model,
 )
+
 from enterprise_ai_assistant.prompts.chat_prompt import (
     chat_prompt,
 )
+
+from enterprise_ai_assistant.memory.chat_history import (
+    get_session_history,
+)
+
 from enterprise_ai_assistant.schemas.chat import (
     ChatResponse,
 )
+
 from enterprise_ai_assistant.services.usage_service import (
     UsageService,
 )
 
+from enterprise_ai_assistant.memory.chat_history import (
+    session_store,
+)
+
+from enterprise_ai_assistant.schemas.chat import (
+    ConversationMessage,
+    ConversationHistoryResponse,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +50,8 @@ class ChatService:
     async def generate_response(
         self,
         message: str,
-        provider: str
+        provider: str,
+        session_id: str
     ) -> ChatResponse:
 
         try:
@@ -37,12 +59,26 @@ class ChatService:
 
             chain = chat_prompt | model
 
+            chain_with_history = RunnableWithMessageHistory(
+                chain,
+                get_session_history,
+                input_messages_key="message",
+                history_messages_key="history"
+            )
+
             start_time = perf_counter()
 
-            response = await chain.ainvoke({
-                "app_name": settings.app_name,
-                "message": message
-            })
+            response = await chain_with_history.ainvoke(
+                {
+                    "app_name": settings.app_name,
+                    "message": message
+                },
+                config={
+                    "configurable": {
+                        "session_id": session_id
+                    }
+                }
+            )
 
             latency_ms = (
                 perf_counter() - start_time
@@ -64,6 +100,7 @@ class ChatService:
             )
 
             return ChatResponse(
+                session_id=session_id,
                 message=message,
                 response=response.text,
                 provider=provider,
@@ -82,3 +119,26 @@ class ChatService:
             raise AIProviderError(
                 "Failed to generate AI response"
             ) from error
+    def get_conversation_history(
+        self,
+        session_id: str
+    ) -> ConversationHistoryResponse | None:
+
+        history = session_store.get(session_id)
+
+        if history is None:
+            return None
+
+        messages = [
+            ConversationMessage(
+                role=message.type,
+                content=message.text
+            )
+            for message in history.messages
+            if message.type in ("human", "ai")
+        ]
+
+        return ConversationHistoryResponse(
+            session_id=session_id,
+            messages=messages
+        )    

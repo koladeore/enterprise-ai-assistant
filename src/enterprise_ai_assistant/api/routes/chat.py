@@ -13,7 +13,9 @@ from enterprise_ai_assistant.core.exceptions import (
     AIProviderError,
     UnsupportedProviderError,
 )
-
+from enterprise_ai_assistant.schemas.chat import (
+    ConversationHistoryResponse,
+)
 
 router = APIRouter()
 
@@ -30,7 +32,8 @@ async def chat(
     try:
         return await chat_service.generate_response(
             message=request.message,
-            provider=request.provider
+            provider=request.provider,
+            session_id=request.session_id
         )
 
     except UnsupportedProviderError as error:
@@ -44,3 +47,27 @@ async def chat(
             status_code=502,
             detail=str(error)
         ) from error
+
+@router.get(
+    "/chat/history/{session_id}",
+    response_model=ConversationHistoryResponse
+)
+async def get_conversation_history(
+    session_id: str,
+    chat_service: Annotated[
+        ChatService,
+        Depends(ChatService)
+    ]
+) -> ConversationHistoryResponse:
+
+    history = chat_service.get_conversation_history(
+        session_id=session_id
+    )
+
+    if history is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Conversation not found"
+        )
+
+    return history    
