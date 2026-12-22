@@ -9,6 +9,9 @@ from enterprise_ai_assistant.api.routes.chat import (
 from enterprise_ai_assistant.api.routes.invoice import (
     router as invoice_router,
 )
+from enterprise_ai_assistant.api.routes.auth import (
+    router as auth_router,
+)
 from enterprise_ai_assistant.core.config import settings
 from contextlib import asynccontextmanager
 
@@ -48,6 +51,12 @@ app.include_router(
     invoice_router,
     prefix="/api/v1",
     tags=["Invoices"]
+)
+
+app.include_router(
+    auth_router,
+    prefix="/api/v1",
+    tags=["Authentication"]
 )
 
 @app.get("/")

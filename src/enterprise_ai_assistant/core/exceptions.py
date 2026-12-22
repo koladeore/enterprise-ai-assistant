@@ -3,3 +3,10 @@ class AIProviderError(Exception):
 
 class UnsupportedProviderError(Exception):
     pass
+
+class UserAlreadyExistsError(Exception):
+    pass
+
+
+class InvalidCredentialsError(Exception):
+    pass
