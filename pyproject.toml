@@ -8,12 +8,15 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
     "fastapi>=0.168.3",
     "langchain>=1.7.0",
     "langchain-google-genai>=4.6.0",
     "langchain-groq>=1.2.1",
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
+    "sqlalchemy[asyncio]>=2.1.10",
     "uvicorn[standard]>=0.58.0",
 ]
 

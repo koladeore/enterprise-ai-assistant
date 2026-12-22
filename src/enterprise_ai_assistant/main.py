@@ -10,16 +10,27 @@ from enterprise_ai_assistant.api.routes.invoice import (
     router as invoice_router,
 )
 from enterprise_ai_assistant.core.config import settings
+from contextlib import asynccontextmanager
+
+from enterprise_ai_assistant.db.session import engine
 import logging
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(name)s - %(message)s"
 )
+@asynccontextmanager
+async def lifespan(app: FastAPI):
 
+    try:
+        yield
+
+    finally:
+        await engine.dispose()
 app = FastAPI(
     title=settings.app_name,
-    version="0.1.0"
+    version="0.1.0",
+    lifespan=lifespan
 )
 
 app.include_router(

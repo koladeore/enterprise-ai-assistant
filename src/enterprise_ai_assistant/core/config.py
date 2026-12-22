@@ -54,4 +54,7 @@ class Settings:
         self.groq_output_price = get_optional_float(
             "GROQ_OUTPUT_PRICE_PER_MILLION"
         )
+        self.database_url: str | None = os.getenv(
+            "DATABASE_URL"
+        )
 settings = Settings()
