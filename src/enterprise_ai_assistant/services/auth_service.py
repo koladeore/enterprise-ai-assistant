@@ -18,7 +18,21 @@ from enterprise_ai_assistant.core.security import hash_password
 from enterprise_ai_assistant.core.exceptions import (
     UserAlreadyExistsError,
 )
+from enterprise_ai_assistant.core.config import settings
 
+from enterprise_ai_assistant.core.security import (
+    verify_password,
+    create_access_token
+)
+
+from enterprise_ai_assistant.schemas.auth import (
+    UserLogin,
+    TokenResponse
+)
+
+from enterprise_ai_assistant.core.exceptions import (
+    InvalidCredentialsError
+)
 
 class AuthService:
 
@@ -77,3 +91,43 @@ class AuthService:
         await self.db.refresh(user)
 
         return UserResponse.model_validate(user)
+
+    async def login(
+        self,
+        data: UserLogin
+    ) -> TokenResponse:
+
+        email = str(data.email).lower()
+
+        statement = select(User).where(
+            User.email == email
+        )
+
+        result = await self.db.execute(statement)
+
+        user = result.scalar_one_or_none()
+
+        if user is None:
+            raise InvalidCredentialsError(
+                "Invalid email or password"
+            )
+
+        is_valid = await run_in_threadpool(
+            verify_password,
+            data.password,
+            user.hashed_password
+        )
+
+        if not is_valid or not user.is_active:
+            raise InvalidCredentialsError(
+                "Invalid email or password"
+            )
+
+        access_token = create_access_token(user.id)
+
+        return TokenResponse(
+            access_token=access_token,
+            expires_in=(
+                settings.access_token_expire_minutes * 60
+            )
+        )

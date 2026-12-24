@@ -57,4 +57,13 @@ class Settings:
         self.database_url: str | None = os.getenv(
             "DATABASE_URL"
         )
+        self.jwt_secret_key: str | None = os.getenv(
+            "JWT_SECRET_KEY"
+        )
+        self.jwt_algorithm: str = os.getenv(
+            "JWT_ALGORITHM", "HS256"
+        )
+        self.access_token_expire_minutes: int = int(
+            os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15")
+        )
 settings = Settings()
