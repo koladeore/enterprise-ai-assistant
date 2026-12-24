@@ -3,6 +3,9 @@ from uuid import UUID
 
 import jwt
 
+import hashlib
+import secrets
+
 from pwdlib import PasswordHash
 
 from enterprise_ai_assistant.core.config import settings
@@ -76,3 +79,11 @@ def decode_access_token(token: str) -> UUID:
         raise jwt.InvalidTokenError(
             "Invalid token subject"
         ) from error
+def generate_refresh_token() -> str:
+    return secrets.token_urlsafe(48)
+
+
+def hash_refresh_token(token: str) -> str:
+    return hashlib.sha256(
+        token.encode("utf-8")
+    ).hexdigest()    

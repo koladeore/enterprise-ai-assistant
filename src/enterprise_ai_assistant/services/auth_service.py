@@ -33,7 +33,20 @@ from enterprise_ai_assistant.schemas.auth import (
 from enterprise_ai_assistant.core.exceptions import (
     InvalidCredentialsError
 )
+from datetime import datetime, timedelta, timezone
 
+from enterprise_ai_assistant.models.refresh_token import (
+    RefreshToken
+)
+
+from enterprise_ai_assistant.core.security import (
+    generate_refresh_token,
+    hash_refresh_token
+)
+
+from enterprise_ai_assistant.core.exceptions import (
+    InvalidRefreshTokenError
+)
 class AuthService:
 
     def __init__(self, db: AsyncSession):
@@ -123,11 +136,101 @@ class AuthService:
                 "Invalid email or password"
             )
 
+        tokens = self._create_tokens(user)
+        await self.db.commit()
+        return tokens
+
+    def _create_tokens(self, user: User) -> TokenResponse:
+
         access_token = create_access_token(user.id)
+
+        refresh_token = generate_refresh_token()
+
+        expires_at = datetime.now(timezone.utc) + timedelta(
+            days=settings.refresh_token_expire_days
+        )
+
+        token_record = RefreshToken(
+            user_id=user.id,
+            token_hash=hash_refresh_token(refresh_token),
+            expires_at=expires_at
+        )
+
+        self.db.add(token_record)
 
         return TokenResponse(
             access_token=access_token,
+            refresh_token=refresh_token,
             expires_in=(
                 settings.access_token_expire_minutes * 60
             )
         )
+
+    async def refresh(
+        self,
+        refresh_token: str
+    ) -> TokenResponse:
+
+        token_hash = hash_refresh_token(refresh_token)
+
+        statement = select(RefreshToken).where(
+            RefreshToken.token_hash == token_hash
+        ).with_for_update()
+
+        result = await self.db.execute(statement)
+
+        token_record = result.scalar_one_or_none()
+
+        now = datetime.now(timezone.utc)
+
+        if (
+            token_record is None
+            or token_record.revoked_at is not None
+            or token_record.expires_at <= now
+        ):
+            raise InvalidRefreshTokenError(
+                "Invalid or expired refresh token"
+            )
+
+        user = await self.db.get(
+            User,
+            token_record.user_id
+        )
+
+        if user is None or not user.is_active:
+            raise InvalidRefreshTokenError(
+                "Invalid or expired refresh token"
+            )
+
+        token_record.revoked_at = now
+
+        tokens = self._create_tokens(user)
+
+        await self.db.commit()
+
+        return tokens
+
+    async def logout(
+        self,
+        refresh_token: str
+    ) -> None:
+
+        token_hash = hash_refresh_token(refresh_token)
+
+        statement = select(RefreshToken).where(
+            RefreshToken.token_hash == token_hash
+        ).with_for_update()
+
+        result = await self.db.execute(statement)
+
+        token_record = result.scalar_one_or_none()
+
+        if (
+            token_record is not None
+            and token_record.revoked_at is None
+        ):
+            token_record.revoked_at = datetime.now(
+                timezone.utc
+            )
+
+        await self.db.commit()

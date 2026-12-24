@@ -152,8 +152,11 @@ class ChatService:
         self,
         message: str,
         provider: str,
-        session_id: str
+        session_id: str,
+        public_session_id: str | None = None
     ) -> AsyncIterator[str]:
+
+        response_session_id = public_session_id or session_id
 
         try:
             model = get_chat_model(provider)
@@ -174,7 +177,7 @@ class ChatService:
             yield format_sse(
                 event="start",
                 data={
-                    "session_id": session_id,
+                    "session_id": response_session_id,
                     "provider": provider
                 }
             )
@@ -221,7 +224,7 @@ class ChatService:
             yield format_sse(
                 event="done",
                 data={
-                    "session_id": session_id,
+                    "session_id": response_session_id,
                     "metadata": metadata.model_dump(mode="json")
                 }
             )

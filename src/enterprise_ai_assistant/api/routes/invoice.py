@@ -2,6 +2,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from enterprise_ai_assistant.api.dependencies.auth import (
+    get_current_user
+)
 from enterprise_ai_assistant.schemas.invoice import (
     InvoiceRequest,
     InvoiceResponse,
@@ -20,7 +23,8 @@ router = APIRouter()
 
 @router.post(
     "/invoices/extract",
-    response_model=InvoiceResponse
+    response_model=InvoiceResponse,
+    dependencies=[Depends(get_current_user)]
 )
 async def extract_invoice(
     request: InvoiceRequest,

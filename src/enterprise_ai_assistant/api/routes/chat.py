@@ -17,7 +17,21 @@ from enterprise_ai_assistant.schemas.chat import (
     ConversationHistoryResponse,
 )
 from fastapi.responses import StreamingResponse
+
+from enterprise_ai_assistant.models.user import User
+
+from enterprise_ai_assistant.api.dependencies.auth import (
+    get_current_user
+)
 router = APIRouter()
+
+
+def get_user_session_id(
+    user: User,
+    session_id: str
+) -> str:
+
+    return f"{user.id}:{session_id}"
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -26,15 +40,28 @@ async def chat(
     chat_service: Annotated[
         ChatService,
         Depends(ChatService)
+    ],
+    current_user: Annotated[
+        User,
+        Depends(get_current_user)
     ]
 ) -> ChatResponse:
 
+    session_id = get_user_session_id(
+        current_user,
+        request.session_id
+    )
+
     try:
-        return await chat_service.generate_response(
+        response = await chat_service.generate_response(
             message=request.message,
             provider=request.provider,
-            session_id=request.session_id
+            session_id=session_id
         )
+
+        response.session_id = request.session_id
+
+        return response
 
     except UnsupportedProviderError as error:
         raise HTTPException(
@@ -57,11 +84,20 @@ async def get_conversation_history(
     chat_service: Annotated[
         ChatService,
         Depends(ChatService)
+    ],
+    current_user: Annotated[
+        User,
+        Depends(get_current_user)
     ]
 ) -> ConversationHistoryResponse:
 
+    user_session_id = get_user_session_id(
+        current_user,
+        session_id
+    )
+
     history = chat_service.get_conversation_history(
-        session_id=session_id
+        session_id=user_session_id
     )
 
     if history is None:
@@ -70,7 +106,10 @@ async def get_conversation_history(
             detail="Conversation not found"
         )
 
-    return history    
+    history.session_id = session_id
+
+    return history
+
 
 @router.post("/chat/stream")
 async def stream_chat(
@@ -78,14 +117,24 @@ async def stream_chat(
     chat_service: Annotated[
         ChatService,
         Depends(ChatService)
+    ],
+    current_user: Annotated[
+        User,
+        Depends(get_current_user)
     ]
 ) -> StreamingResponse:
+
+    session_id = get_user_session_id(
+        current_user,
+        request.session_id
+    )
 
     return StreamingResponse(
         chat_service.stream_response(
             message=request.message,
             provider=request.provider,
-            session_id=request.session_id
+            session_id=session_id,
+            public_session_id=request.session_id
         ),
         media_type="text/event-stream",
         headers={
