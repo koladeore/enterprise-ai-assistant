@@ -69,4 +69,11 @@ class Settings:
         self.refresh_token_expire_days: int = int(
             os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7")
         )
+        self.gemini_embedding_model: str = os.getenv(
+            "GEMINI_EMBEDDING_MODEL",
+            "gemini-embedding-001"
+        )
+        self.embedding_dimensions: int = int(
+            os.getenv("EMBEDDING_DIMENSIONS", "768")
+        )
 settings = Settings()
