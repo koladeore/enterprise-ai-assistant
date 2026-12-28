@@ -15,3 +15,13 @@ class InvalidRefreshTokenError(Exception):
     pass
 class ConversationNotFoundError(Exception):
     pass
+class InvalidDocumentError(Exception):
+    pass
+
+
+class DocumentTooLargeError(Exception):
+    pass
+
+
+class DocumentNotFoundError(Exception):
+    pass

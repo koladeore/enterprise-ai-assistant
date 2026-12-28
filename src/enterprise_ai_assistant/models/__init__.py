@@ -15,7 +15,11 @@ from enterprise_ai_assistant.models.message import (
     Message,
     MessageRole
 )
+from enterprise_ai_assistant.models.document import Document
 
+from enterprise_ai_assistant.models.document_chunk import (
+    DocumentChunk
+)
 
 __all__ = [
     "User",

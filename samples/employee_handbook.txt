@@ -1,0 +1,25 @@
+# Enterprise Employee Handbook
+
+## Annual Leave Policy
+
+All permanent employees are entitled to 25 working days of paid annual leave per calendar year after completing their probation period. Leave requests must be submitted at least two weeks in advance and approved by the employee's line manager.
+
+## Remote Work Policy
+
+Employees are permitted to work remotely twice per week. Remote working arrangements must be approved by the department manager. Employees must remain available during normal working hours.
+
+## Financial Expense Policy
+
+Business expenses exceeding NGN 100,000 require manager approval. Expenses exceeding NGN 500,000 require additional approval from the finance director. All expense claims must include supporting receipts.
+
+## Information Security Policy
+
+Employees must change their passwords every 90 days. Multi-factor authentication is mandatory for all company applications. Suspected security incidents must be reported to the IT department immediately.
+
+## Employee Benefits
+
+The company provides health insurance to all permanent employees. Employees also receive an annual professional development allowance of NGN 250,000 for approved training courses and certifications.
+
+## Working Hours
+
+Normal working hours are Monday to Friday, from 9:00 AM to 5:00 PM. Employees are entitled to a one-hour lunch break. Weekend work requires prior approval from the department manager.

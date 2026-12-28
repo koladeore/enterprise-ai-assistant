@@ -19,6 +19,9 @@ from enterprise_ai_assistant.db.session import engine
 from enterprise_ai_assistant.api.routes.conversation import (
     router as conversation_router
 )
+from enterprise_ai_assistant.api.routes.document import (
+    router as document_router
+)
 import logging
 
 logging.basicConfig(
@@ -65,6 +68,12 @@ app.include_router(
     conversation_router,
     prefix="/api/v1",
     tags=["Conversations"]
+)
+
+app.include_router(
+    document_router,
+    prefix="/api/v1",
+    tags=["Documents"]
 )
 
 @app.get("/")
