@@ -16,6 +16,9 @@ from enterprise_ai_assistant.core.config import settings
 from contextlib import asynccontextmanager
 
 from enterprise_ai_assistant.db.session import engine
+from enterprise_ai_assistant.api.routes.conversation import (
+    router as conversation_router
+)
 import logging
 
 logging.basicConfig(
@@ -57,6 +60,11 @@ app.include_router(
     auth_router,
     prefix="/api/v1",
     tags=["Authentication"]
+)
+app.include_router(
+    conversation_router,
+    prefix="/api/v1",
+    tags=["Conversations"]
 )
 
 @app.get("/")

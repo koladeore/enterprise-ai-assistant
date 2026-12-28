@@ -1,141 +1,147 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException
+)
 
-from enterprise_ai_assistant.schemas.chat import (
-    ChatRequest,
-    ChatResponse,
-)
-from enterprise_ai_assistant.services.chat_service import (
-    ChatService,
-)
-from enterprise_ai_assistant.core.exceptions import (
-    AIProviderError,
-    UnsupportedProviderError,
-)
-from enterprise_ai_assistant.schemas.chat import (
-    ConversationHistoryResponse,
-)
 from fastapi.responses import StreamingResponse
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from enterprise_ai_assistant.db.session import (
+    get_db,
+    AsyncSessionLocal
+)
 
 from enterprise_ai_assistant.models.user import User
 
 from enterprise_ai_assistant.api.dependencies.auth import (
     get_current_user
 )
+
+from enterprise_ai_assistant.schemas.chat import (
+    ChatRequest,
+    ChatResponse
+)
+
+from enterprise_ai_assistant.services.chat_service import (
+    ChatService
+)
+
+from enterprise_ai_assistant.services.conversation_service import (
+    ConversationService
+)
+
+from enterprise_ai_assistant.core.exceptions import (
+    AIProviderError,
+    UnsupportedProviderError,
+    ConversationNotFoundError
+)
+
+
 router = APIRouter()
 
 
-def get_user_session_id(
-    user: User,
-    session_id: str
-) -> str:
+CurrentUser = Annotated[
+    User,
+    Depends(get_current_user)
+]
 
-    return f"{user.id}:{session_id}"
+DatabaseSession = Annotated[
+    AsyncSession,
+    Depends(get_db)
+]
 
 
-@router.post("/chat", response_model=ChatResponse)
+@router.post(
+    "/chat",
+    response_model=ChatResponse
+)
 async def chat(
     request: ChatRequest,
-    chat_service: Annotated[
-        ChatService,
-        Depends(ChatService)
-    ],
-    current_user: Annotated[
-        User,
-        Depends(get_current_user)
-    ]
+    current_user: CurrentUser,
+    db: DatabaseSession
 ) -> ChatResponse:
 
-    session_id = get_user_session_id(
-        current_user,
-        request.session_id
-    )
+    service = ChatService(db)
 
     try:
-        response = await chat_service.generate_response(
+
+        return await service.generate_response(
             message=request.message,
             provider=request.provider,
-            session_id=session_id
+            conversation_id=request.conversation_id,
+            user_id=current_user.id
         )
 
-        response.session_id = request.session_id
+    except ConversationNotFoundError as error:
 
-        return response
+        raise HTTPException(
+            status_code=404,
+            detail=str(error)
+        ) from error
 
     except UnsupportedProviderError as error:
+
         raise HTTPException(
             status_code=400,
             detail=str(error)
         ) from error
 
     except AIProviderError as error:
+
         raise HTTPException(
             status_code=502,
             detail=str(error)
         ) from error
 
-@router.get(
-    "/chat/history/{session_id}",
-    response_model=ConversationHistoryResponse
-)
-async def get_conversation_history(
-    session_id: str,
-    chat_service: Annotated[
-        ChatService,
-        Depends(ChatService)
-    ],
-    current_user: Annotated[
-        User,
-        Depends(get_current_user)
-    ]
-) -> ConversationHistoryResponse:
-
-    user_session_id = get_user_session_id(
-        current_user,
-        session_id
-    )
-
-    history = chat_service.get_conversation_history(
-        session_id=user_session_id
-    )
-
-    if history is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Conversation not found"
-        )
-
-    history.session_id = session_id
-
-    return history
-
 
 @router.post("/chat/stream")
 async def stream_chat(
     request: ChatRequest,
-    chat_service: Annotated[
-        ChatService,
-        Depends(ChatService)
-    ],
-    current_user: Annotated[
-        User,
-        Depends(get_current_user)
-    ]
+    current_user: CurrentUser,
+    db: DatabaseSession
 ) -> StreamingResponse:
 
-    session_id = get_user_session_id(
-        current_user,
-        request.session_id
-    )
+    user_id = current_user.id
+
+    conversation_service = ConversationService(db)
+
+    try:
+
+        await conversation_service.get_owned_conversation(
+            request.conversation_id,
+            user_id
+        )
+
+    except ConversationNotFoundError as error:
+
+        raise HTTPException(
+            status_code=404,
+            detail=str(error)
+        ) from error
+
+    await db.rollback()
+
+    async def event_stream():
+
+        async with AsyncSessionLocal() as stream_db:
+
+            service = ChatService(stream_db)
+
+            async for event in service.stream_response(
+                message=request.message,
+                provider=request.provider,
+                conversation_id=request.conversation_id,
+                user_id=user_id
+            ):
+
+                yield event
 
     return StreamingResponse(
-        chat_service.stream_response(
-            message=request.message,
-            provider=request.provider,
-            session_id=session_id,
-            public_session_id=request.session_id
-        ),
+        event_stream(),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",

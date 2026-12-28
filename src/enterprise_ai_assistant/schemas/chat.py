@@ -1,9 +1,10 @@
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, ConfigDict
 
 from enterprise_ai_assistant.schemas.usage import (
-    UsageMetadata,
+    UsageMetadata
 )
 
 
@@ -13,6 +14,8 @@ class ChatRequest(BaseModel):
         str_strip_whitespace=True
     )
 
+    conversation_id: UUID
+
     message: str = Field(
         min_length=1,
         max_length=5000
@@ -20,15 +23,10 @@ class ChatRequest(BaseModel):
 
     provider: Literal["gemini", "groq"] = "gemini"
 
-    session_id: str = Field(
-        min_length=1,
-        max_length=100
-    )
-
 
 class ChatResponse(BaseModel):
 
-    session_id: str
+    conversation_id: UUID
 
     message: str
 
@@ -37,16 +35,3 @@ class ChatResponse(BaseModel):
     provider: str
 
     metadata: UsageMetadata
-
-class ConversationMessage(BaseModel):
-
-    role: Literal["human", "ai"]
-
-    content: str
-
-
-class ConversationHistoryResponse(BaseModel):
-
-    session_id: str
-
-    messages: list[ConversationMessage]

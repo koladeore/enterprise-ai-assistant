@@ -13,3 +13,5 @@ class InvalidCredentialsError(Exception):
 
 class InvalidRefreshTokenError(Exception):
     pass
+class ConversationNotFoundError(Exception):
+    pass

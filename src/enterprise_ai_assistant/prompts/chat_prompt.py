@@ -1,6 +1,6 @@
 from langchain_core.prompts import (
     ChatPromptTemplate,
-    MessagesPlaceholder,
+    MessagesPlaceholder
 )
 
 
@@ -18,8 +18,5 @@ chat_prompt = ChatPromptTemplate.from_messages([
         n_messages=20
     ),
 
-    (
-        "human",
-        "{message}"
-    )
+    ("human", "{message}")
 ])
