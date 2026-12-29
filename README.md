@@ -115,11 +115,11 @@ For NGN invoices, `requires_approval` is `true` for amounts of ₦100,000 or mor
 - [x] Dynamic provider selection
 - [x] Prompt templates and LCEL
 - [x] Structured outputs
-- [ ] Token usage tracking
-- [ ] PostgreSQL and authentication
-- [ ] Conversation history and memory
-- [ ] Response streaming
-- [ ] RAG and vector databases
+- [x] Token usage tracking
+- [x] PostgreSQL and authentication
+- [x] Conversation history and memory
+- [x] Response streaming
+- [x] RAG and vector databases
 - [ ] Vectorless RAG
 - [ ] AI agents and tool calling
 - [ ] LangGraph workflows
