@@ -17,6 +17,11 @@ class RAGRequest(BaseModel):
 
     provider: Literal["gemini", "groq"] = "gemini"
 
+    retrieval_mode: Literal[
+        "vector",
+        "vectorless"
+    ] = "vector"
+
     document_id: UUID | None = None
 
     top_k: int = Field(
@@ -40,7 +45,9 @@ class RetrievedChunk(BaseModel):
 
     content: str
 
-    similarity: float
+    similarity: float | None = None
+
+    keyword_score: float | None = None
 
 
 class RAGSource(RetrievedChunk):
@@ -55,5 +62,10 @@ class RAGResponse(BaseModel):
     answer: str
 
     provider: str
+
+    retrieval_mode: Literal[
+        "vector",
+        "vectorless"
+    ] = "vector"
 
     sources: list[RAGSource]

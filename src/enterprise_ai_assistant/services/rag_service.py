@@ -9,6 +9,9 @@ from langchain_core.output_parsers import StrOutputParser
 from enterprise_ai_assistant.services.retrieval_service import (
     RetrievalService
 )
+from enterprise_ai_assistant.services.vectorless_service import (
+    VectorlessService
+)
 
 from enterprise_ai_assistant.providers.factory import (
     get_chat_model
@@ -22,6 +25,7 @@ from enterprise_ai_assistant.schemas.rag import (
     RAGRequest,
     RAGResponse,
     RAGSource,
+    RetrievedChunk,
 )
 
 from enterprise_ai_assistant.core.exceptions import (
@@ -40,6 +44,31 @@ class RAGService:
         self.db = db
 
         self.retrieval_service = RetrievalService(db)
+        self.vectorless_service = VectorlessService(db)
+
+    async def prepare_context(
+        self,
+        request: RAGRequest,
+        user_id: UUID
+    ) -> list[RetrievedChunk]:
+        if request.retrieval_mode == "vectorless":
+            chunks = await self.vectorless_service.retrieve(
+                question=request.question,
+                user_id=user_id,
+                provider=request.provider,
+                top_k=request.top_k,
+                document_id=request.document_id
+            )
+        else:
+            chunks = await self.retrieval_service.retrieve(
+                question=request.question,
+                user_id=user_id,
+                top_k=request.top_k,
+                document_id=request.document_id
+            )
+
+        await self.db.rollback()
+        return chunks
 
     async def ask(
         self,
@@ -47,14 +76,7 @@ class RAGService:
         user_id: UUID
     ) -> RAGResponse:
 
-        chunks = await self.retrieval_service.retrieve(
-            question=request.question,
-            user_id=user_id,
-            top_k=request.top_k,
-            document_id=request.document_id
-        )
-
-        await self.db.rollback()
+        chunks = await self.prepare_context(request, user_id)
 
         if not chunks:
 
@@ -62,6 +84,7 @@ class RAGService:
                 question=request.question,
                 answer="No relevant documents were found.",
                 provider=request.provider,
+                retrieval_mode=request.retrieval_mode,
                 sources=[]
             )
 
@@ -112,6 +135,7 @@ class RAGService:
                 question=request.question,
                 answer=answer,
                 provider=request.provider,
+                retrieval_mode=request.retrieval_mode,
                 sources=sources
             )
 
