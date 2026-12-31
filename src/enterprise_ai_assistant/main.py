@@ -25,6 +25,9 @@ from enterprise_ai_assistant.api.routes.document import (
 from enterprise_ai_assistant.api.routes.rag import (
     router as rag_router
 )
+from enterprise_ai_assistant.api.routes.agent import (
+    router as agent_router
+)
 import logging
 
 logging.basicConfig(
@@ -83,6 +86,12 @@ app.include_router(
     rag_router,
     prefix="/api/v1",
     tags=["RAG"]
+)
+
+app.include_router(
+    agent_router,
+    prefix="/api/v1",
+    tags=["AI Agent"]
 )
 
 @app.get("/")
